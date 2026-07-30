@@ -69,6 +69,51 @@ function h6cc_init() {
 add_action( 'init', 'h6cc_init' );
 
 /**
+ * Whether the current request is a page builder / preview / editor screen.
+ *
+ * These requests render the frontend but are consumed by an editor app, not a
+ * visitor. Neither the banner nor the script blocker must touch them: builders
+ * like Divi bootstrap from large inline scripts, and neutralizing one of those
+ * stops the editor from loading at all.
+ *
+ * @return bool
+ */
+function h6cc_is_builder_context() {
+	global $wp_customize;
+
+	if ( isset( $wp_customize ) || is_customize_preview() ) {
+		return true;
+	}
+	if ( is_preview() ) {
+		return true;
+	}
+
+	// phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only context detection.
+	$flags = array(
+		'et_fb',             // Divi Visual Builder / Theme Builder frontend frame.
+		'et_bfb',            // Divi backend builder frame.
+		'et_pb_preview',     // Divi module preview.
+		'et_theme_builder',  // Divi Theme Builder layout frame.
+		'elementor-preview', // Elementor.
+		'fl_builder',        // Beaver Builder.
+		'vc_editable',       // WPBakery.
+		'ct_builder',        // Oxygen.
+		'brizy-edit',        // Brizy.
+		'brizy-edit-iframe',
+		'tve',               // Thrive Architect.
+		'siteorigin_panels_live_editor',
+	);
+	foreach ( $flags as $flag ) {
+		if ( isset( $_GET[ $flag ] ) ) {
+			return true;
+		}
+	}
+	// phpcs:enable WordPress.Security.NonceVerification.Recommended
+
+	return (bool) apply_filters( 'h6cc_is_builder_context', false );
+}
+
+/**
  * Public template helper: check whether the visitor granted a category.
  *
  * Usage in theme code:

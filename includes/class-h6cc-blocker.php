@@ -50,8 +50,14 @@ class H6CC_Blocker {
 	 * @return void
 	 */
 	public static function start_buffer() {
-		// Skip feeds, REST, AJAX, previews and logged-in admins with the bar.
+		// Skip feeds, robots, AJAX and REST/JSON responses.
 		if ( is_feed() || is_robots() || wp_doing_ajax() || ( function_exists( 'wp_is_json_request' ) && wp_is_json_request() ) ) {
+			return;
+		}
+		// Never rewrite a page builder or preview frame. Divi, Elementor & co.
+		// boot their editor from inline scripts; neutralizing one of those stops
+		// the builder from opening at all.
+		if ( h6cc_is_builder_context() ) {
 			return;
 		}
 		self::$rules = H6CC_Settings::blocking_rules();
@@ -118,16 +124,50 @@ class H6CC_Blocker {
 	/**
 	 * Find the matching rule category for a tag, if any.
 	 *
-	 * @param string $tag Full tag HTML.
+	 * $haystack must be the narrowest text that can legitimately identify a
+	 * tracker — the src URL for external tags, the code body for inline ones.
+	 * Matching the whole tag causes false positives: a builder's inline config
+	 * blob merely *mentioning* youtube.com/embed would get neutralized.
+	 *
+	 * @param string $haystack Text to search for a rule pattern.
 	 * @return string|null Category slug or null.
 	 */
-	private static function match_category( $tag ) {
+	private static function match_category( $haystack ) {
+		if ( '' === trim( $haystack ) ) {
+			return null;
+		}
 		foreach ( self::$rules as $rule ) {
-			if ( false !== stripos( $tag, $rule['pattern'] ) ) {
+			if ( false !== stripos( $haystack, $rule['pattern'] ) ) {
 				return $rule['category'];
 			}
 		}
 		return null;
+	}
+
+	/**
+	 * Extract the src attribute value from a tag, if present.
+	 *
+	 * @param string $tag Tag HTML.
+	 * @return string Empty string when the tag has no src.
+	 */
+	private static function get_src( $tag ) {
+		if ( preg_match( '/\ssrc\s*=\s*("|\')(.*?)\1/i', $tag, $m ) ) {
+			return $m[2];
+		}
+		return '';
+	}
+
+	/**
+	 * Largest inline script body still considered scannable.
+	 *
+	 * Real tracking snippets are small. Page builders and wp_localize_script
+	 * emit blobs orders of magnitude bigger whose data can coincidentally
+	 * contain a blocked domain, so those are left alone.
+	 *
+	 * @return int
+	 */
+	private static function inline_scan_limit() {
+		return (int) apply_filters( 'h6cc_inline_scan_limit', 8192 );
 	}
 
 	/**
@@ -148,7 +188,26 @@ class H6CC_Blocker {
 			return $tag;
 		}
 
-		$category = self::match_category( $tag );
+		$open = substr( $tag, 0, strpos( $tag, '>' ) + 1 );
+		$src  = self::get_src( $open );
+
+		if ( '' !== $src ) {
+			// External script: only the URL can identify a tracker.
+			$category = self::match_category( $src );
+		} else {
+			// Inline script: skip data payloads that are not executable JS.
+			if ( preg_match( '/\stype\s*=\s*("|\')(.*?)\1/i', $open, $type )
+				&& ! preg_match( '#^(text/javascript|application/javascript|module|)$#i', trim( $type[2] ) ) ) {
+				return $tag;
+			}
+			$body = substr( $tag, strlen( $open ) );
+			$body = substr( $body, 0, strrpos( $body, '<' ) );
+			if ( strlen( $body ) > self::inline_scan_limit() ) {
+				return $tag;
+			}
+			$category = self::match_category( $body );
+		}
+
 		if ( null === $category ) {
 			return $tag;
 		}
@@ -157,8 +216,7 @@ class H6CC_Blocker {
 		}
 
 		// Neutralize: browsers ignore scripts with a non-JS type.
-		$open = substr( $tag, 0, strpos( $tag, '>' ) + 1 );
-		$new  = $open;
+		$new = $open;
 
 		// Replace existing type or inject text/plain.
 		if ( preg_match( '/\stype\s*=\s*("|\')(.*?)\1/i', $new ) ) {
@@ -187,7 +245,7 @@ class H6CC_Blocker {
 			return $tag;
 		}
 
-		$category = self::match_category( $tag );
+		$category = self::match_category( self::get_src( $tag ) );
 		if ( null === $category ) {
 			return $tag;
 		}

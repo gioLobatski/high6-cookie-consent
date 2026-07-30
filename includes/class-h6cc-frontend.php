@@ -31,13 +31,13 @@ class H6CC_Frontend {
 	/**
 	 * Skip rendering inside page builders / customizer previews.
 	 *
+	 * Delegates to the shared helper so the banner and the blocker always agree
+	 * on what a builder request is.
+	 *
 	 * @return bool
 	 */
 	private static function is_preview_context() {
-		global $wp_customize;
-		return isset( $wp_customize )
-			|| isset( $_GET['elementor-preview'] ) // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-			|| isset( $_GET['et_fb'] ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		return h6cc_is_builder_context();
 	}
 
 	/**
