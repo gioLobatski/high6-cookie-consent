@@ -419,6 +419,7 @@ class H6CC_Admin {
 		?>
 		<h2><?php esc_html_e( 'Built-in rules', 'high6-cookie-consent' ); ?></h2>
 		<p class="description"><?php esc_html_e( 'These URL patterns are blocked automatically until the matching category is accepted.', 'high6-cookie-consent' ); ?></p>
+		<p class="description"><?php esc_html_e( 'Patterns are matched against the src URL of external scripts and iframes, and against the code of small inline scripts. Page builder and preview screens are never processed, so editors always load normally.', 'high6-cookie-consent' ); ?></p>
 		<table class="widefat striped" style="max-width:640px">
 			<thead><tr><th><?php esc_html_e( 'Pattern', 'high6-cookie-consent' ); ?></th><th><?php esc_html_e( 'Category', 'high6-cookie-consent' ); ?></th></tr></thead>
 			<tbody>
@@ -430,6 +431,7 @@ class H6CC_Admin {
 
 		<h2><?php esc_html_e( 'Custom rules', 'high6-cookie-consent' ); ?></h2>
 		<p class="description"><?php esc_html_e( 'One rule per line, format: pattern|category — e.g. widget.example.com|marketing', 'high6-cookie-consent' ); ?></p>
+		<p class="description"><?php esc_html_e( 'Use a domain or path rather than a bare word — a pattern like “stats” matches any URL containing it. Add data-h6cc-ignore to a tag to exempt it from blocking entirely.', 'high6-cookie-consent' ); ?></p>
 		<?php
 		$lines = array();
 		foreach ( $settings['custom_blocklist'] as $rule ) {

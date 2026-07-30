@@ -3,7 +3,7 @@
  * Plugin Name:       High6 Cookie Consent
  * Plugin URI:        https://example.com/high6-cookie-consent
  * Description:       Free, self-contained GDPR cookie consent. Banner, preference center, script/iframe auto-blocking, first-party consent cookies, consent logging, Google Consent Mode v2 — no cloud account, no paywall.
- * Version:           1.0.1
+ * Version:           1.0.2
  * Author:            High6-Gio
  * License:           GPLv3
  * License URI:       https://www.gnu.org/licenses/gpl-3.0.html
@@ -18,7 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'H6CC_VERSION', '1.0.1' );
+define( 'H6CC_VERSION', '1.0.2' );
 define( 'H6CC_PLUGIN_FILE', __FILE__ );
 define( 'H6CC_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'H6CC_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
